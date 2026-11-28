@@ -69,9 +69,9 @@ run = "tpm_install=\"$HOME/.tmux/plugins/tpm/bin/install_plugins\"; if [ ! -x \"
 description = "Install the gh-dash GitHub CLI extension if absent"
 run = "if [ -n \"${CI:-}\" ]; then printf '%s\\n' '[post-install-gh-dash] CI mode; skipping.'; exit 0; fi; command -v gh >/dev/null 2>&1 || { printf '%s\\n' '[post-install-gh-dash] gh CLI is required.' >&2; exit 1; }; if gh extension list | grep -q 'dlvhdr/gh-dash'; then printf '%s\\n' '[post-install-gh-dash] already installed.'; else gh extension install dlvhdr/gh-dash; fi"
 
-[tasks.post-install-buildx]
-description = "Link native Homebrew Docker Buildx into Docker CLI plugins"
-run = """export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh"; brew_prefix="$(bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew --prefix)"; buildx="$brew_prefix/bin/docker-buildx"; if [ ! -x "$buildx" ]; then printf '%s\\n' "[post-install-buildx] Homebrew docker-buildx binary not found at $buildx; install the brew:docker-buildx package first." >&2; exit 1; fi; mkdir -p "$HOME/.docker/cli-plugins"; ln -sfn "$buildx" "$HOME/.docker/cli-plugins/docker-buildx""""
+[tasks.post-install-docker-plugins]
+description = "Link native Homebrew Docker plugins into the Docker CLI"
+run = """export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh"; brew_prefix="$(bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew --prefix)"; plugin_dir="$HOME/.docker/cli-plugins"; buildx="$brew_prefix/bin/docker-buildx"; compose="$brew_prefix/lib/docker/cli-plugins/docker-compose"; if [ ! -x "$buildx" ]; then printf '%s\\n' "[post-install-docker-plugins] Homebrew docker-buildx binary not found at $buildx; install the brew:docker-buildx package first." >&2; exit 1; fi; if [ ! -x "$compose" ]; then printf '%s\\n' "[post-install-docker-plugins] Homebrew docker-compose plugin not found at $compose; install the brew:docker-compose package first." >&2; exit 1; fi; mkdir -p "$plugin_dir"; ln -sfn "$buildx" "$plugin_dir/docker-buildx"; ln -sfn "$compose" "$plugin_dir/docker-compose""""
 
 [tasks.post-install-agent-browser]
 description = "Install agent-browser browser assets outside CI"
@@ -79,7 +79,7 @@ run = "if [ -n \"${CI:-}\" ]; then printf '%s\\n' '[post-install-agent-browser] 
 
 [tasks.post-install]
 description = "Restore post-install integrations after convergence"
-run = "mise -C \"$HOME/dotfiles\" run post-install-tpm && mise -C \"$HOME/dotfiles\" run post-install-gh-dash && mise -C \"$HOME/dotfiles\" run post-install-buildx && mise -C \"$HOME/dotfiles\" run post-install-agent-browser"
+run = "mise -C \"$HOME/dotfiles\" run post-install-tpm && mise -C \"$HOME/dotfiles\" run post-install-gh-dash && mise -C \"$HOME/dotfiles\" run post-install-docker-plugins && mise -C \"$HOME/dotfiles\" run post-install-agent-browser"
 
 [tasks.install]
 description = "Install all tools declared in the canonical mise.toml"
