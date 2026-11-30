@@ -3,5 +3,5 @@
 # ordinary public Omarchy sync.
 
 [tools]
-"npm:@ingka-group-digital/skapa-design-system-mcp" = "0.5.5"
-"npm:@ingka-group-digital/workflows-mcp" = "3.11.0"
+"npm:@ingka-group-digital/skapa-design-system-mcp" = "0.5.9"
+"npm:@ingka-group-digital/workflows-mcp" = "3.37.0"
