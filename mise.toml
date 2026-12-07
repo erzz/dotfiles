@@ -16,8 +16,8 @@ node = "24.21.0"
 "npm:agent-browser" = "0.27.1"
 "npm:dockerfile-language-server-nodejs" = "0.15.0"
 "npm:@microsoft/compose-language-service" = "1.0.0"
-"npm:@ingka-group-digital/skapa-design-system-mcp" = { version = "0.5.9", os = ["macos"] }
-"npm:@ingka-group-digital/workflows-mcp" = { version = "3.37.0", os = ["macos"] }
+"npm:@ingka-group-digital/skapa-design-system-mcp" = { version = "0.5.9", lazy = true }
+"npm:@ingka-group-digital/workflows-mcp" = { version = "3.37.0", lazy = true }
 "npm:@playwright/mcp" = "0.0.86"
 terraform = "1.16.1"
 "aqua:terraform-linters/tflint" = "0.64.0"
@@ -30,15 +30,37 @@ maven = "3.9.15"
 "npm:mcp-remote" = "0.17.2"
 
 [tasks.preflight]
-description = "Check the supported host and canonical dotfiles checkout"
-run = "test \"$(uname -s)\" = Darwin || { printf '%s\\n' '[preflight] macOS (Darwin) is required.' >&2; exit 1; }; command -v brew >/dev/null 2>&1 || { printf '%s\\n' '[preflight] Homebrew is required.' >&2; exit 1; }; command -v mise >/dev/null 2>&1 || { printf '%s\\n' '[preflight] mise is required.' >&2; exit 1; }; test -d \"$HOME/dotfiles/.git\" && test -f \"$HOME/dotfiles/mise.toml\" || { printf '%s\\n' '[preflight] canonical checkout missing at $HOME/dotfiles.' >&2; exit 1; }"
+description = "Check the OS pre-reqs"
+run = '''
+if [ "$(uname -s)" != "Darwin" ]; then
+  printf '%s\n' '[preflight] macOS (Darwin) is required.' >&2
+  exit 1
+fi
+
+command -v brew >/dev/null 2>&1 || {
+  printf '%s\n' '[preflight] Homebrew is required.' >&2
+  exit 1
+}
+command -v mise >/dev/null 2>&1 || {
+  printf '%s\n' '[preflight] mise is required.' >&2
+  exit 1
+}
+'''
 
 [tasks.prepare]
 description = "Install pre-auth packages and deploy fnox config, without project tools"
-run = """mise -C "$HOME/dotfiles" run preflight || exit $?; export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" && mise --no-config -C "$HOME/dotfiles" bootstrap packages apply --yes brew:git brew:gh && bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew install --cask 1password 1password-cli && mise -C "$HOME/dotfiles" bootstrap --force-dotfiles dotfiles apply --yes ~/.config/fnox"""
+run = '''
+mise -C "$HOME/dotfiles" run preflight || exit $?
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" &&
+  mise --no-config -C "$HOME/dotfiles" bootstrap packages apply --yes brew:git brew:gh &&
+  bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew install --cask 1password 1password-cli &&
+  mise -C "$HOME/dotfiles" bootstrap --force-dotfiles dotfiles apply --yes ~/.config/fnox
+'''
 
 [bootstrap.hooks.pre-packages]
-run = """bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh""""
+run = "bash \"$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh\""
 
 # Ensure fnox can find 1Password's `op` on Apple Silicon or Intel Homebrew.
 [tasks.sync]
@@ -47,43 +69,158 @@ run = "bash \"$HOME/dotfiles/scripts/sync.sh\""
 
 [tasks.apply-private-config]
 description = "Apply fnox/1Password-backed native mise file templates"
-run = """fnox --non-interactive --no-daemon --if-missing error exec --replace -- mise -C "$HOME/dotfiles" bootstrap files apply --yes"""
+run = "fnox --non-interactive --no-daemon --if-missing error exec --replace -- mise -C \"$HOME/dotfiles\" bootstrap files apply --yes"
+
+[tasks.install-private-mcps]
+description = "Install authenticated private MCP tools"
+run = '''
+fnox --non-interactive --no-daemon --if-missing error exec --replace -- sh -c '
+  export MISE_GITHUB_TOKEN="${GH_TOKEN:-}"
+  exec mise -C "$HOME/dotfiles" --yes install --jobs=4 \
+    npm:@ingka-group-digital/skapa-design-system-mcp \
+    npm:@ingka-group-digital/workflows-mcp
+'
+'''
 
 [tasks.casks]
 description = "Install application casks with native Homebrew"
-run = """export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew bundle install --no-upgrade --file="$HOME/dotfiles/macos/brew/Brewfile.casks""""
+run = '''
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" \
+  brew bundle install \
+  --no-upgrade \
+  --file="$HOME/dotfiles/macos/brew/Brewfile.casks"
+'''
 
 [tasks.fonts]
 description = "Install fonts with native Homebrew"
-run = """export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew bundle install --no-upgrade --file="$HOME/dotfiles/macos/brew/Brewfile.fonts""""
+run = '''
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" \
+  brew bundle install \
+  --no-upgrade \
+  --file="$HOME/dotfiles/macos/brew/Brewfile.fonts"
+'''
 
 [tasks.office]
 description = "Opt in to installing Microsoft Office casks"
-run = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH\"; bash \"$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh\" brew bundle install --no-upgrade --file=\"$HOME/dotfiles/macos/brew/Brewfile.office\""
+run = '''
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" \
+  brew bundle install \
+  --no-upgrade \
+  --file="$HOME/dotfiles/macos/brew/Brewfile.office"
+'''
 
 [tasks.post-install-tpm]
 description = "Install configured tmux plugins through TPM"
-run = "tpm_install=\"$HOME/.tmux/plugins/tpm/bin/install_plugins\"; if [ ! -x \"$tpm_install\" ]; then printf '%s\\n' '[post-install-tpm] TPM installer not found; skipping.'; exit 0; fi; if [ ! -e \"$HOME/.tmux.conf\" ] || ! grep -qE '^\\s*set\\s+-g\\s+@plugin' \"$HOME/.tmux.conf\" 2>/dev/null; then printf '%s\\n' '[post-install-tpm] no configured tmux plugins; skipping.'; exit 0; fi; \"$tpm_install\""
+run = '''
+tpm_install="$HOME/.tmux/plugins/tpm/bin/install_plugins"
+
+if [ ! -x "$tpm_install" ]; then
+  printf '%s\n' '[post-install-tpm] TPM installer not found; skipping.'
+  exit 0
+fi
+
+if [ ! -e "$HOME/.tmux.conf" ] ||
+  ! grep -qE '^\s*set\s+-g\s+@plugin' "$HOME/.tmux.conf" 2>/dev/null
+then
+  printf '%s\n' '[post-install-tpm] no configured tmux plugins; skipping.'
+  exit 0
+fi
+
+"$tpm_install"
+'''
 
 [tasks.post-install-gh-dash]
 description = "Install the gh-dash GitHub CLI extension if absent"
-run = "if [ -n \"${CI:-}\" ]; then printf '%s\\n' '[post-install-gh-dash] CI mode; skipping.'; exit 0; fi; command -v gh >/dev/null 2>&1 || { printf '%s\\n' '[post-install-gh-dash] gh CLI is required.' >&2; exit 1; }; if gh extension list | grep -q 'dlvhdr/gh-dash'; then printf '%s\\n' '[post-install-gh-dash] already installed.'; else gh extension install dlvhdr/gh-dash; fi"
+run = '''
+if [ -n "${CI:-}" ]; then
+  printf '%s\n' '[post-install-gh-dash] CI mode; skipping.'
+  exit 0
+fi
+
+command -v gh >/dev/null 2>&1 || {
+  printf '%s\n' '[post-install-gh-dash] gh CLI is required.' >&2
+  exit 1
+}
+
+if gh extension list | grep -q 'dlvhdr/gh-dash'; then
+  printf '%s\n' '[post-install-gh-dash] already installed.'
+else
+  gh extension install dlvhdr/gh-dash
+fi
+'''
 
 [tasks.post-install-docker-plugins]
 description = "Link native Homebrew Docker plugins into the Docker CLI"
-run = """export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"; bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh"; brew_prefix="$(bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew --prefix)"; plugin_dir="$HOME/.docker/cli-plugins"; buildx="$brew_prefix/bin/docker-buildx"; compose="$brew_prefix/lib/docker/cli-plugins/docker-compose"; if [ ! -x "$buildx" ]; then printf '%s\\n' "[post-install-docker-plugins] Homebrew docker-buildx binary not found at $buildx; install the brew:docker-buildx package first." >&2; exit 1; fi; if [ ! -x "$compose" ]; then printf '%s\\n' "[post-install-docker-plugins] Homebrew docker-compose plugin not found at $compose; install the brew:docker-compose package first." >&2; exit 1; fi; mkdir -p "$plugin_dir"; ln -sfn "$buildx" "$plugin_dir/docker-buildx"; ln -sfn "$compose" "$plugin_dir/docker-compose""""
+run = '''
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh"
+
+brew_prefix="$(bash "$HOME/dotfiles/macos/scripts/ensure-native-homebrew.sh" brew --prefix)"
+plugin_dir="$HOME/.docker/cli-plugins"
+buildx="$brew_prefix/bin/docker-buildx"
+compose="$brew_prefix/lib/docker/cli-plugins/docker-compose"
+
+if [ ! -x "$buildx" ]; then
+  printf '%s\n' "[post-install-docker-plugins] Homebrew docker-buildx binary not found at $buildx; install the brew:docker-buildx package first." >&2
+  exit 1
+fi
+if [ ! -x "$compose" ]; then
+  printf '%s\n' "[post-install-docker-plugins] Homebrew docker-compose plugin not found at $compose; install the brew:docker-compose package first." >&2
+  exit 1
+fi
+
+mkdir -p "$plugin_dir"
+ln -sfn "$buildx" "$plugin_dir/docker-buildx"
+ln -sfn "$compose" "$plugin_dir/docker-compose"
+'''
 
 [tasks.post-install-agent-browser]
 description = "Install agent-browser browser assets outside CI"
-run = "if [ -n \"${CI:-}\" ]; then printf '%s\\n' '[post-install-agent-browser] CI mode; skipping.'; exit 0; fi; if ! command -v mise >/dev/null 2>&1 || ! mise -C \"$HOME/dotfiles\" where npm:agent-browser >/dev/null 2>&1; then printf '%s\\n' '[post-install-agent-browser] agent-browser is not installed; skipping.'; exit 0; fi; mise -C \"$HOME/dotfiles\" x npm:agent-browser -- agent-browser install"
+run = '''
+if [ -n "${CI:-}" ]; then
+  printf '%s\n' '[post-install-agent-browser] CI mode; skipping.'
+  exit 0
+fi
+
+if ! command -v mise >/dev/null 2>&1 ||
+  ! mise -C "$HOME/dotfiles" where npm:agent-browser >/dev/null 2>&1
+then
+  printf '%s\n' '[post-install-agent-browser] agent-browser is not installed; skipping.'
+  exit 0
+fi
+
+mise -C "$HOME/dotfiles" x npm:agent-browser -- agent-browser install
+'''
 
 [tasks.post-install]
 description = "Restore post-install integrations after convergence"
-run = "mise -C \"$HOME/dotfiles\" run post-install-tpm && mise -C \"$HOME/dotfiles\" run post-install-gh-dash && mise -C \"$HOME/dotfiles\" run post-install-docker-plugins && mise -C \"$HOME/dotfiles\" run post-install-agent-browser"
+run = '''
+mise -C "$HOME/dotfiles" run post-install-tpm &&
+  mise -C "$HOME/dotfiles" run post-install-gh-dash &&
+  mise -C "$HOME/dotfiles" run post-install-docker-plugins &&
+  mise -C "$HOME/dotfiles" run post-install-agent-browser
+'''
 
 [tasks.install]
 description = "Install all tools declared in the canonical mise.toml"
-run = "export PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"; MISE_GITHUB_TOKEN=\"$(gh auth token)\" && export MISE_GITHUB_TOKEN && test -n \"$MISE_GITHUB_TOKEN\" || { printf '%s\\n' 'GitHub authentication is required: run gh auth login.' >&2; exit 1; }; mise -C \"$HOME/dotfiles\" --yes install fnox && mise -C \"$HOME/dotfiles\" exec fnox -- fnox --non-interactive --no-daemon --if-missing error exec --replace -- mise -C \"$HOME/dotfiles\" --yes install --jobs=4"
+run = '''
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+MISE_GITHUB_TOKEN="$(gh auth token)" &&
+  export MISE_GITHUB_TOKEN &&
+  test -n "$MISE_GITHUB_TOKEN" || {
+    printf '%s\n' 'GitHub authentication is required: run gh auth login.' >&2
+    exit 1
+  }
+
+mise -C "$HOME/dotfiles" --yes install fnox &&
+  mise -C "$HOME/dotfiles" exec fnox -- \
+    fnox --non-interactive --no-daemon --if-missing error exec --replace -- \
+    mise -C "$HOME/dotfiles" --yes install --include-lazy --jobs=4
+'''
 
 [tasks.apps]
 description = "Install applications, fonts, and Mac App Store apps"

@@ -68,6 +68,7 @@ mise -C "$DOTFILES_DIR" bootstrap --force-dotfiles dotfiles apply --yes ~/.confi
 printf '%s\n' '[sync] converging apps and remaining declarations'
 mise -C "$DOTFILES_DIR" exec fnox -- fnox --non-interactive --no-daemon --if-missing error exec --replace -- \
   mise -C "$DOTFILES_DIR" -E apps bootstrap --force-dotfiles --yes
+mise -C "$DOTFILES_DIR" run install-private-mcps
 mise -C "$DOTFILES_DIR" run casks
 mise -C "$DOTFILES_DIR" run fonts
 mise -C "$DOTFILES_DIR" run post-install

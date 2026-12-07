@@ -22,7 +22,7 @@
         "command": [
           "bash",
           "-lc",
-          "exec mise --cd \"$HOME/dotfiles\" -E private exec -- skapa-design-system-mcp"
+          "exec mise --cd \"$HOME/dotfiles\" exec -- skapa-design-system-mcp"
         ],
         "disabled": false
       },
@@ -31,7 +31,7 @@
         "command": [
           "bash",
           "-lc",
-          "exec mise --cd \"$HOME/dotfiles\" -E private exec -- workflows-mcp"
+          "exec mise --cd \"$HOME/dotfiles\" exec -- workflows-mcp"
         ],
         "disabled": false
       }
