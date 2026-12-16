@@ -12,7 +12,7 @@
   "presets": {
     "copilot": {
       "orchestrator": {
-        "model": "github-copilot/gpt-6-luna",
+        "model": "github-copilot/gpt-6.3-astra",
         "variant": "high",
         "skills": [
           "oh-my-opencode-slim",
@@ -26,31 +26,25 @@
         "mcps": ["gh_grep"],
       },
       "oracle": {
-        "model": "github-copilot/gpt-6.1-sol",
+        "model": "github-copilot/gpt-6.2-sol",
         "variant": "max",
         "skills": ["simplify"],
         "mcps": [],
       },
-      "librarian": {
-        "model": "github-copilot/gpt-6-luna",
-        "variant": "medium",
-        "skills": ["clonedeps"],
-        "mcps": ["context7", "gh_grep"],
-      },
       "explorer": {
         "model": "github-copilot/gpt-6-luna",
         "variant": "low",
-        "skills": ["codemap"],
-        "mcps": ["gh_grep"],
+        "skills": ["codemap", "clonedeps"],
+        "mcps": ["context7", "gh_grep"],
       },
       "designer": {
-        "model": "github-copilot/gpt-6-luna",
+        "model": "github-copilot/gpt-6.3-astra",
         "variant": "high",
         "skills": ["agent-browser"],
         "mcps": [],
       },
       "fixer": {
-        "model": "github-copilot/gpt-6-luna",
+        "model": "github-copilot/gpt-6.3-astra",
         "variant": "high",
         "skills": [],
         "mcps": [],

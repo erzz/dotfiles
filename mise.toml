@@ -16,8 +16,8 @@ node = "24.21.0"
 "npm:agent-browser" = "0.27.1"
 "npm:dockerfile-language-server-nodejs" = "0.15.0"
 "npm:@microsoft/compose-language-service" = "1.0.0"
-"npm:@ingka-group-digital/skapa-design-system-mcp" = { version = "0.5.9", lazy = true }
-"npm:@ingka-group-digital/workflows-mcp" = { version = "3.37.0", lazy = true }
+"npm:@ingka-group-digital/skapa-design-system-mcp" = { version = "0.5.9", lazy = true, lazy_bins = ["skapa-design-system-mcp"] }
+"npm:@ingka-group-digital/workflows-mcp" = { version = "3.37.0", lazy = true, lazy_bins = ["workflows-mcp"] }
 "npm:@playwright/mcp" = "0.0.86"
 terraform = "1.16.1"
 "aqua:terraform-linters/tflint" = "0.64.0"
